@@ -4,15 +4,16 @@ The Valxel template for a public site: a storefront, marketing site or docs that
 index. Next.js renders every page on the server, so crawlers and visitors get the whole page in
 the first response, with little JavaScript. For a signed-in app, use template-web behind the BFF.
 
-|                |                                                                                                                                               |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pages          | `src/app/`: home, `/products/[id]`, not found; each with its title, description and canonical link                                            |
-| Content        | `src/catalog.ts`: the product's public API through its API edge, as the site's own partner client; without `API_URL`, `content/products.json` |
-| Search engines | `sitemap.xml` lists every product; `robots.txt` allows indexing only where `ENVIRONMENT=production`                                           |
-| Security       | A CSP with a fresh nonce per request (`src/proxy.ts`), HSTS and the usual headers (`next.config.ts`); runs as a non-root user                 |
-| Observability  | Traces (OpenTelemetry) and error reports (Sentry, with `SENTRY_DSN`) from `src/instrumentation.ts`                                            |
-| Flags          | `feature(key)` reads the product's Flipt on the server (`src/flags.ts`); off without `FLAGS_URL`                                              |
-| Look           | `@valxel/ui`'s web kit and tokens                                                                                                             |
+|                  |                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages            | `src/app/`: home, `/products/[id]`, not found; each with its title, description and canonical link                                            |
+| Content          | `src/catalog.ts`: the product's public API through its API edge, as the site's own partner client; without `API_URL`, `content/products.json` |
+| Search engines   | `sitemap.xml` lists every product; `robots.txt` allows indexing only where `ENVIRONMENT=production`                                           |
+| Security         | A CSP with a fresh nonce per request (`src/proxy.ts`), HSTS and the usual headers (`next.config.ts`); runs as a non-root user                 |
+| Observability    | Traces (OpenTelemetry) and error reports (Sentry, with `SENTRY_DSN`) from `src/instrumentation.ts`                                            |
+| Business metrics | `record("product_viewed")` in a page (`src/events.ts`): counts only, one `valxel.events` line a minute                                        |
+| Flags            | `feature(key)` reads the product's Flipt on the server (`src/flags.ts`); off without `FLAGS_URL`                                              |
+| Look             | `@valxel/ui`'s web kit and tokens                                                                                                             |
 
 ## How it stays fast
 

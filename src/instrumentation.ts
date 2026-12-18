@@ -1,5 +1,5 @@
 /**
- * Tracing and error reports for the site's server, started once per process by Next.
+ * Logs as JSON (logs.ts), tracing and error reports for the site's server, started once per process by Next.
  *
  * Traces: OpenTelemetry to OTEL_EXPORTER_OTLP_ENDPOINT (the data plane's collector); each call to
  * the API carries a traceparent, so the trace continues through the edge and the service.
@@ -9,10 +9,15 @@
  */
 import { registerOTel } from "@vercel/otel";
 import * as Sentry from "@sentry/nextjs";
-
-export const COMPONENT = "template-site";
+import { COMPONENT } from "./component";
+import { reportEveryMinute } from "./events";
+import { jsonLogs } from "./logs";
 
 export function register(): void {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.NODE_ENV === "production") jsonLogs();
+    reportEveryMinute();
+  }
   registerOTel({ serviceName: process.env.OTEL_SERVICE_NAME ?? COMPONENT });
   if (process.env.SENTRY_DSN && process.env.NEXT_RUNTIME === "nodejs") {
     Sentry.init({

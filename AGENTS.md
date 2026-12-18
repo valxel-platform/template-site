@@ -33,6 +33,7 @@ Run all of them before you call a change done.
   (template-web behind the BFF).
 - Use `@valxel/ui` components and tokens: no literal colors or sizes.
 - New content goes behind its flag: `await feature("<key>")`.
+- Count what the feature's goal counts where it happens: `record("<event>")`, names only.
 
 ## Don't edit
 
