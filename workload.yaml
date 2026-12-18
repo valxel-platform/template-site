@@ -1,0 +1,32 @@
+# OpenChoreo workload descriptor. A public site: search engines and visitors reach it directly, so
+# its one endpoint is external. It holds no sign-in; its only credential is its own partner client
+# for the product's API edge, from the secret store.
+apiVersion: openchoreo.dev/v1alpha1
+metadata:
+  name: template-site
+endpoints:
+  - name: site
+    port: 8080
+    type: HTTP
+    visibility:
+      - external
+dependencies:
+  endpoints:
+    - component: template-api-edge # the product's public API; remove to show content/products.json
+      name: api
+      visibility: project
+      envBindings:
+        address: API_URL
+configurations:
+  env:
+    - name: SITE_URL
+      value: https://www.example.com # the site's public address: canonical links and the sitemap
+    - name: ENVIRONMENT
+      value: production # search engines index production only (robots.txt)
+    - name: API_TOKEN_URL
+      value: https://id.example.com/realms/template/protocol/openid-connect/token
+    - name: API_CLIENT_ID
+      value: template-site # the site's partner client in the product's realm, on the edge's free plan or its own
+    - name: API_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef: { name: template-site-api-client, key: secret }

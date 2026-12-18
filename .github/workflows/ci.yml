@@ -1,0 +1,130 @@
+# Required checks on the default branch: unit (and CodeQL, from default setup).
+# Job names are the check names the Valxel SDLC and the branch ruleset look for; keep them.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Reports go on the commit the pipeline checks: the PR head, or the pushed commit.
+  REPORT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the base branch, for coverage of new code
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Report results
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/report.py --context "unit / report" --junit reports/junit.xml --istanbul coverage/coverage-summary.json
+      # The lines this pull request changes that no test runs (diff-cover), posted as the
+      # code-quality / new code status the quality gate reads. The status is the gate, not this job.
+      - name: Coverage on new code
+        if: github.event_name == 'pull_request' && !cancelled()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          pipx run diff-cover==11.0.2 coverage/lcov.info --compare-branch="origin/$BASE_REF" \
+            --format json:new-code.json
+          python3 .github/scripts/report.py --context "code-quality / new code" --new-code new-code.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # OpenChoreo builds and ships the image; this proves it builds, serves safely, and has no known
+      # high or critical vulnerabilities with a fix available.
+      - run: docker build --pull -t template-site:ci .
+      # Syft and Grype run as containers (pinned versions), not as marketplace actions.
+      - name: Software bill of materials
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/syft:v1.57.1 \
+            docker:template-site:ci -o cyclonedx-json > sbom.cyclonedx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.cyclonedx.json
+          retention-days: 30
+      - name: Scan for vulnerabilities with a fix
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/grype:v0.121.3 \
+            docker:template-site:ci --only-fixed --fail-on high
+      # Pages render per request with the security headers and a fresh nonce on every script; search
+      # engines are kept out of anything but production; the image runs with no backend at all.
+      - name: Check the running site
+        run: |
+          docker run -d --name site -p 8080:8080 -e SITE_URL=https://www.example.com template-site:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/healthz >/dev/null && break; sleep 1; done
+          for path in / /products/trail-bottle; do
+            headers=$(curl -fsI "http://localhost:8080$path")
+            for h in content-security-policy strict-transport-security x-content-type-options referrer-policy; do
+              echo "$headers" | grep -qi "^$h:" || { echo "$path is missing $h"; exit 1; }
+            done
+          done
+          page=$(curl -fs -D headers.txt http://localhost:8080/)
+          nonce=$(grep -io "'nonce-[^']*'" headers.txt | tr -d "'" | cut -c7-)
+          test -n "$nonce"
+          if echo "$page" | grep -o '<script[^>]*>' | grep -vq "nonce=\"$nonce\""; then echo "a script without the nonce"; exit 1; fi
+          curl -fs http://localhost:8080/robots.txt | grep -q 'Disallow: /'
+          curl -fs http://localhost:8080/sitemap.xml | grep -q 'https://www.example.com/products/trail-bottle'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/products/nope)" = 404
+          docker run -d --name site-prod -p 8081:8080 -e ENVIRONMENT=production -e SITE_URL=https://www.example.com template-site:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8081/healthz >/dev/null && break; sleep 1; done
+          curl -fs http://localhost:8081/robots.txt | grep -q 'Sitemap: https://www.example.com/sitemap.xml'
+          test "$(docker exec site id -u)" != 0

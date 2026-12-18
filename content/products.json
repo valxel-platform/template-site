@@ -1,0 +1,14 @@
+[
+  {
+    "id": "field-notebook",
+    "name": "Field notebook",
+    "summary": "Waterproof pages, a sewn binding and a pocket for receipts.",
+    "price": "$18.00"
+  },
+  {
+    "id": "trail-bottle",
+    "name": "Trail bottle",
+    "summary": "750 ml, double-walled steel, keeps water cold through a long afternoon.",
+    "price": "$32.00"
+  }
+]
