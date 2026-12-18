@@ -12,6 +12,7 @@ export default defineConfig({
         "src/app/robots.ts",
         "src/proxy.ts",
         "src/logs.ts",
+        "src/events.ts",
       ],
       thresholds: { lines: 90, branches: 90 },
       reporter: ["text", "json-summary", "lcov"],

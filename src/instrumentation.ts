@@ -10,10 +10,14 @@
 import { registerOTel } from "@vercel/otel";
 import * as Sentry from "@sentry/nextjs";
 import { COMPONENT } from "./component";
+import { reportEveryMinute } from "./events";
 import { jsonLogs } from "./logs";
 
 export function register(): void {
-  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production") jsonLogs();
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.NODE_ENV === "production") jsonLogs();
+    reportEveryMinute();
+  }
   registerOTel({ serviceName: process.env.OTEL_SERVICE_NAME ?? COMPONENT });
   if (process.env.SENTRY_DSN && process.env.NEXT_RUNTIME === "nodejs") {
     Sentry.init({

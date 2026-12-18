@@ -4,6 +4,7 @@ dependency-review: .github/workflows/ci.yml
 dependency-updates: .github/dependabot.yml
 error-reports: src/instrumentation.ts
 flags: src/flags.ts
+product-events: src/events.ts
 image-scan: .github/workflows/ci.yml
 json-logs: src/logs.ts
 security-policy: SECURITY.md
