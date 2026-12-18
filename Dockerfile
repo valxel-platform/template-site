@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build with node, then run Next's standalone server as the unprivileged node user on port 8080.
-FROM node:26.15-alpine AS build
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -8,7 +8,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:26.15-alpine
+FROM node:26.15-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 # The base image can lag Alpine's security fixes: take them at build time. The server needs node
 # only: npm, npx, yarn and corepack (and their dependencies' advisories) stay out of the image.
 RUN apk upgrade --no-cache \
