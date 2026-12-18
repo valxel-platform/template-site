@@ -1,7 +1,7 @@
 # Files that carry this template's name. When the SDLC tool creates a repo from the template, it
 # replaces the template's name with the new component's in each, so the Workload, the site, its
 # traces and error reports (the `component` tag) name the component and its alerts route to it.
-src/instrumentation.ts
+src/component.ts
 workload.yaml
 package.json
 .github/workflows/ci.yml
