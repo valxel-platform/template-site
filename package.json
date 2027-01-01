@@ -19,7 +19,7 @@
     "@openfeature/core": "1.12.0",
     "@openfeature/ofrep-provider": "0.2.5",
     "@openfeature/server-sdk": "1.23.0",
-    "@sentry/nextjs": "11.28.0",
+    "@sentry/nextjs": "11.29.0",
     "@valxel/ui": "github:valxel-platform/valxel-ui#deea2b148c0a76bdc28c1258c24ab5dd5e4830e0",
     "@vercel/otel": "2.3.0",
     "next": "16.5.3",
